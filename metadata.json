@@ -1,0 +1,7 @@
+{
+  "name": "NexusAI - Engineer Portfolio",
+  "description": "An advanced, AI-powered software engineering portfolio featuring 3D neural visualizations, ATS resume scoring, voice navigation, and a Gemini-powered career chatbot.",
+  "requestFramePermissions": [
+    "microphone"
+  ]
+}
