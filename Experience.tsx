@@ -186,6 +186,18 @@ const Experience: React.FC = () => {
     el?.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' });
   }, [safeIndex, view, chapter]);
 
+  // Preload adjacent frames so swiping feels instant on mobile
+  useEffect(() => {
+    if (view !== 'stage' || visibleFrames.length < 2) return;
+    const nextIdx = (safeIndex + 1) % visibleFrames.length;
+    const prevIdx = (safeIndex - 1 + visibleFrames.length) % visibleFrames.length;
+    [visibleFrames[nextIdx], visibleFrames[prevIdx]].forEach((f) => {
+      if (!f) return;
+      const pre = new Image();
+      pre.src = photoSrc(f.file);
+    });
+  }, [safeIndex, view, visibleFrames]);
+
   const progressPct = visibleFrames.length > 0 ? ((safeIndex + 1) / visibleFrames.length) * 100 : 0;
 
   const countForChapter = (id: ChapterId) =>
@@ -665,6 +677,8 @@ const Experience: React.FC = () => {
           font: inherit;
           color: inherit;
           cursor: pointer;
+          touch-action: manipulation;
+          -webkit-tap-highlight-color: transparent;
         }
 
         .app {
@@ -1839,97 +1853,268 @@ const Experience: React.FC = () => {
         }
 
         @media (max-width: 820px) {
-          .app.mode-stage {
-            height: auto;
-            min-height: 100dvh;
-            overflow: auto;
-          }
+          /* Lock both Welcome and Stage to one crisp mobile screen — zero unnecessary scroll */
+          .app.mode-stage,
           .app.mode-welcome {
-            height: auto;
-            min-height: 100dvh;
-            overflow: auto;
+            height: 100dvh;
+            max-height: 100dvh;
+            overflow: hidden;
+            overscroll-behavior: none;
           }
           .welcome-page {
-            height: auto;
-            min-height: 100dvh;
-            padding: 18px 16px 24px;
-            gap: 28px;
+            height: 100dvh;
+            padding: 14px 16px calc(14px + env(safe-area-inset-bottom, 0px));
+            gap: 12px;
+            justify-content: space-between;
+            overflow: hidden;
+          }
+          .welcome-top {
+            padding-bottom: 10px;
+          }
+          .welcome-issue {
+            font-size: 9px;
           }
           .welcome-body {
             grid-template-columns: 1fr;
-            gap: 28px;
+            gap: 16px;
+            margin: auto 0;
+          }
+          .welcome-kicker {
+            margin-bottom: 8px;
+          }
+          .welcome-copy h1 {
+            font-size: clamp(42px, 12vw, 58px);
+            margin: 0 0 10px;
+          }
+          .welcome-copy p {
+            font-size: 12.5px;
+            line-height: 1.5;
+            margin: 0 0 16px;
+          }
+          .cta-primary {
+            height: 42px;
+            padding: 0 20px;
           }
           .welcome-preview {
             justify-self: stretch;
             max-width: none;
+            gap: 6px;
+          }
+          .wp-img-wrap {
+            max-height: 28dvh;
+          }
+          .wp-meta small {
+            display: none;
+          }
+          .welcome-foot {
+            padding-top: 10px;
           }
           .welcome-hint {
             display: none;
           }
           .welcome-chapters {
-            gap: 12px 18px;
+            gap: 8px 14px;
+            flex-wrap: nowrap;
+            overflow-x: auto;
+            scrollbar-width: none;
+            width: 100%;
           }
+          .welcome-chapters::-webkit-scrollbar {
+            display: none;
+          }
+          .welcome-chapters button {
+            white-space: nowrap;
+            flex-shrink: 0;
+          }
+
+          /* Stage header */
           .topbar {
             height: auto;
-            padding: 10px 14px;
-            grid-template-columns: 1fr auto;
-            gap: 10px;
+            padding: 9px 12px 7px;
+            grid-template-columns: 1fr;
+            gap: 6px;
+          }
+          .brand-name {
+            font-size: 12px;
           }
           .chapter-tabs {
-            grid-column: 1 / -1;
-            order: 3;
             justify-content: flex-start;
-            padding-top: 2px;
+            gap: 2px;
+            -webkit-overflow-scrolling: touch;
+          }
+          .ch-tab {
+            padding: 4px 9px;
+            font-size: 10.5px;
           }
           .hide-sm {
             display: none;
           }
+
+          /* Full-height flex column — photo, compact story & mark chips, sticky rail */
+          .stage-layout {
+            flex: 1;
+            min-height: 0;
+            overflow: hidden;
+          }
           .stage-grid {
-            grid-template-columns: 1fr;
+            flex: 1;
+            min-height: 0;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
           }
           .photo-arena {
-            padding: 16px 14px 10px;
+            flex: 1;
+            min-height: 0;
+            padding: 10px 12px 4px;
+            touch-action: pan-y;
           }
           .photo-box {
-            --max-h: 58dvh;
+            --max-h: 46dvh;
             width: min(100%, calc(var(--max-h) * var(--ratio, 1.333)));
             height: auto;
+            max-height: 100%;
           }
+          .photo-meta-bar {
+            margin-top: 6px;
+            font-size: 9px;
+            gap: 6px;
+          }
+          .expand-btn {
+            opacity: 0.9;
+            width: 28px;
+            height: 28px;
+          }
+
+          /* Compact single-screen story bar + horizontal mark chips */
           .story-panel {
+            flex-shrink: 0;
             border-left: 0;
             border-top: 1px solid var(--line);
-            padding: 20px 16px;
+            padding: 10px 12px 10px;
+            gap: 8px;
+            justify-content: flex-start;
+            overflow: visible;
+          }
+          .kicker {
+            font-size: 9px;
           }
           .story-title {
-            font-size: 38px;
-            margin: 12px 0 10px;
+            font-size: 26px;
+            line-height: 0.98;
+            margin: 4px 0 4px;
           }
+          .story-line {
+            font-size: 12px;
+            line-height: 1.4;
+            min-height: 34px;
+            display: -webkit-box;
+            -webkit-line-clamp: 2;
+            -webkit-box-orient: vertical;
+            overflow: hidden;
+          }
+          .marks-list {
+            margin: 8px 0 0;
+            padding-top: 8px;
+            border-top: 1px solid var(--line);
+            flex-direction: row;
+            gap: 6px;
+            overflow-x: auto;
+            scrollbar-width: none;
+            -webkit-overflow-scrolling: touch;
+          }
+          .marks-list::-webkit-scrollbar {
+            display: none;
+          }
+          .marks-head {
+            display: none;
+          }
+          .mark-row {
+            flex: 0 0 auto;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 7px 11px;
+            border-radius: 999px;
+            white-space: nowrap;
+          }
+          .mark-num {
+            padding-top: 0;
+            font-size: 9.5px;
+          }
+          .mark-text strong {
+            font-size: 11px;
+          }
+          .mark-text small {
+            display: none;
+          }
+          .story-actions {
+            display: none;
+          }
+
+          /* Slim pinned bottom thumbnail rail */
           .rail-bar {
-            position: sticky;
-            bottom: 0;
-            z-index: 30;
-            height: 86px;
+            height: calc(68px + env(safe-area-inset-bottom, 0px));
+            padding-bottom: env(safe-area-inset-bottom, 0px);
+            grid-template-columns: 32px minmax(0, 1fr) 32px;
+          }
+          .rail-arrow {
+            font-size: 20px;
+          }
+          .rail {
+            padding: 8px 4px;
+            gap: 6px;
+            -webkit-overflow-scrolling: touch;
           }
           .thumb {
-            height: 62px;
+            height: 50px;
           }
-          .thumb.landscape { width: 92px; }
-          .thumb.portrait { width: 48px; }
-          .thumb.square { width: 62px; }
+          .thumb.landscape { width: 74px; }
+          .thumb.portrait { width: 40px; }
+          .thumb.square { width: 50px; }
+          .thumb span {
+            font-size: 7px;
+            padding: 1px 3px;
+          }
+
+          /* Hide floating desktop leader notes on phone */
           .spot-note {
+            display: none;
+          }
+          .spot-pin {
+            font-size: 8px;
+            padding: 2px 4px;
+            top: 3px;
+            left: 3px;
+          }
+
+          /* Lightbox mobile polish */
+          .lightbox {
+            padding: 12px 12px calc(12px + env(safe-area-inset-bottom, 0px));
+          }
+          .lb-title strong {
+            font-size: 19px;
+          }
+          .lb-title small {
             display: none;
           }
           .lb-keys {
             display: none;
           }
           .lb-stage {
-            grid-template-columns: 36px minmax(0, 1fr) 36px;
-            padding: 10px 0;
+            grid-template-columns: 28px minmax(0, 1fr) 28px;
+            padding: 8px 0;
+            gap: 6px;
+            touch-action: pan-y;
           }
           .lb-arrow {
-            width: 34px;
-            height: 34px;
-            font-size: 20px;
+            width: 28px;
+            height: 28px;
+            font-size: 18px;
+          }
+          .lb-foot p {
+            font-size: 12px;
+            line-height: 1.45;
           }
         }
       `}</style>
