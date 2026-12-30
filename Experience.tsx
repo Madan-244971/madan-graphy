@@ -89,6 +89,25 @@ const Experience: React.FC = () => {
   const [coverSpotHover, setCoverSpotHover] = useState(false);
 
   const railRef = useRef<HTMLDivElement>(null);
+  const swipeStartRef = useRef<{ x: number; y: number } | null>(null);
+
+  const onTouchStart = (e: React.TouchEvent) => {
+    const t = e.touches[0];
+    swipeStartRef.current = { x: t.clientX, y: t.clientY };
+  };
+
+  const onTouchEnd = (e: React.TouchEvent) => {
+    const start = swipeStartRef.current;
+    swipeStartRef.current = null;
+    if (!start) return;
+    const t = e.changedTouches[0];
+    const dx = t.clientX - start.x;
+    const dy = t.clientY - start.y;
+    if (Math.abs(dx) > 45 && Math.abs(dx) > Math.abs(dy) * 1.4) {
+      if (dx < 0) goNext();
+      else goPrev();
+    }
+  };
 
   const visibleFrames = useMemo(
     () => (chapter === 'all' ? FRAMES : FRAMES.filter((f) => f.chapter === chapter)),
@@ -361,7 +380,11 @@ const Experience: React.FC = () => {
 
           <section className="stage-grid" aria-live="polite">
             {/* Photo container dynamically locks to the EXACT upright ratio of the image */}
-            <div className="photo-arena">
+            <div
+              className="photo-arena"
+              onTouchStart={onTouchStart}
+              onTouchEnd={onTouchEnd}
+            >
               <div
                 className={`photo-box ${current.orientation}`}
                 style={{
@@ -547,7 +570,11 @@ const Experience: React.FC = () => {
             </div>
           </div>
 
-          <div className="lb-stage">
+          <div
+            className="lb-stage"
+            onTouchStart={onTouchStart}
+            onTouchEnd={onTouchEnd}
+          >
             <button type="button" className="lb-arrow prev" onClick={goPrev} aria-label="Previous">
               ‹
             </button>
